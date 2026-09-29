@@ -70,7 +70,7 @@ struct mbx_channel chn_info[MBX_CH_NUM] ={
     {4, 7 ,INT_MHU_RSP_CH7_NS}, //CR8 core1
 };
 
-/** This strucure array is initilized in rz_proc_notify() */
+/** This strucure array is initilized in rz_proc_notify() */ 
 struct mhu_send_type send_type_info[MBX_CH_NUM] ={
     {MHU_SEND_TYPE_MSG},
 };
@@ -220,7 +220,7 @@ static void start_ipi_task(void *platform);
 #ifdef __linux__
 static inline void virtio_clear_status(void *rsc_table) {
     struct remote_resource_table *rt = (struct remote_resource_table *)rsc_table;
-
+    
     rt->rpmsg_vdev.status = 0x0;
 
     return ;
@@ -259,7 +259,7 @@ platform_create_proc(int proc_index, int rsc_index, int mbx_index)
     if (!remoteproc_init(rproc_inst, &rz_proc_ops, rproc_priv)) {
         goto err2;
     }
-
+    
     /*
      * Mmap shared memories
      * Or shall we constraint that they will be set as carved out
@@ -286,7 +286,7 @@ platform_create_proc(int proc_index, int rsc_index, int mbx_index)
     rsc_table = get_resource_table(rsc_index, &rsc_size);
     rproc_inst->rsc_io = rproc_priv->vr_info[VRING_RSC].io;
 #endif
-
+    
     /* Parse resource table to remoteproc */
     ret = remoteproc_set_rsc_table(rproc_inst, rsc_table, rsc_size);
     if (ret) {
@@ -323,7 +323,7 @@ platform_create_rpmsg_vdev(struct remoteproc *rproc, unsigned int vdev_index,
     size_t len;
 #endif
     int ret;
-
+    
     prproc = rproc->priv;
 
     rpmsg_vdev = metal_allocate_memory(sizeof(*rpmsg_vdev));
@@ -337,7 +337,7 @@ platform_create_rpmsg_vdev(struct remoteproc *rproc, unsigned int vdev_index,
         LPRINTF("failed remoteproc_create_virtio");
         goto err;
     }
-
+    
     pa = metal_io_phys(prproc->vr_info[VRING_SHM].io, 0x0U);
     shbuf_io = remoteproc_get_io_with_pa(rproc, pa);
     if (!shbuf_io) {
@@ -445,7 +445,7 @@ int platform_init(unsigned long proc_id, unsigned long rsc_id, unsigned long mbx
         return -EINVAL;
     }
     *platform = rproc;
-
+    
     return 0;
 }
 
@@ -487,12 +487,12 @@ static void IpiTaskId(VP_INT exinf)
 
     while (1) {
         wai_sem(ipi[UIO_MBX].ipi_sem_id[prproc->notify_id]);
-
+        
         /* Ignore a incoming interrupt if the virtio layer of a target remoteproc is not yet initialized */
         if (metal_list_is_empty(&rproc->vdevs)) {
             continue ;
         }
-
+        
         ret = remoteproc_get_notification(rproc, RSC_NOTIFY_ID_ANY);
         if (ret) {
             LPRINTF("remoteproc_get_notification() failed with %d", reg);
@@ -505,7 +505,7 @@ static void start_ipi_task(void *platform)
     struct remoteproc *rproc = platform;
     struct remoteproc_priv *prproc = rproc->priv;
     const T_CSEM csem_ipi = { TA_TFIFO, 0, 1 };
-
+    
     ipi[UIO_MBX].ipi_sem_id[prproc->notify_id] = acre_sem((T_CSEM*)&csem_ipi);
 
     T_CTSK ctsk_ipitask;
@@ -517,7 +517,7 @@ static void start_ipi_task(void *platform)
     ctsk_ipitask.task =  (FP)IpiTaskId;
     ctsk_ipitask.exinf = (VP_INT)platform;
     ipi_tsk_id[prproc->notify_id] = acre_tsk((T_CTSK*)&ctsk_ipitask);
-
+    
     if (ipi_tsk_id[prproc->notify_id] <= 0) {
         LPRINTF("Failed to register an interrupt service routine.");
     }

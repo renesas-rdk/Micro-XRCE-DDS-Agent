@@ -278,7 +278,7 @@ int main(int argc, char * argv[])
 
     pthread_mutex_lock(&rsc_mutex);
     rpdev = platform_create_rpmsg_vdev(
-      ids[communicate_core].platform, 0, VIRTIO_DEV_MASTER, NULL, rpmsg_service_bind);
+      ids[communicate_core].platform, 0, VIRTIO_DEV_DRIVER, NULL, rpmsg_service_bind);
     pthread_mutex_unlock(&rsc_mutex);
     if (!rpdev) {
       LPERROR("Failed to create rpmsg virtio device.");

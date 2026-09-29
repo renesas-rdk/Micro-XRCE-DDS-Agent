@@ -7,52 +7,58 @@ add_executable(CustomXRCEAgent
 )
 
 if(TARGET CustomXRCEAgent)
-    set(_USR_INC_HINTS)
-    set(_USR_LIB_HINTS)
+    # OpenAMP and libmetal ship neither a pkg-config file nor a CMake package
+    # config, so they have to be located by hand. In a cross build the toolchain
+    # sets CMAKE_FIND_ROOT_PATH to the sysroot and CMAKE_FIND_ROOT_PATH_MODE_*
+    # to ONLY, so find_path()/find_library() resolve inside the sysroot; do not
+    # hardcode host paths here, they would point at the build machine's headers.
+    find_path(OPENAMP_INCLUDE_DIR
+        NAMES openamp/open_amp.h
+        DOC "Directory containing openamp/open_amp.h")
 
-    list(APPEND _USR_INC_HINTS
-        /usr/include
-        /usr/include/openamp
-        /usr/include/metal
-    )
+    find_path(METAL_INCLUDE_DIR
+        NAMES metal/io.h
+        DOC "Directory containing metal/io.h")
 
-    list(APPEND _USR_LIB_HINTS
-        /usr/lib/aarch64-linux-gnu
-    )
+    # Link against the unversioned development symlinks rather than a specific
+    # soname: OpenAMP went from libopen_amp.so.0 to libopen_amp.so.1 in the 1.x
+    # releases, and pinning the soname breaks the build on every bump.
+    find_library(OPENAMP_LIBRARY
+        NAMES open_amp
+        DOC "Path to libopen_amp")
 
-    target_include_directories(CustomXRCEAgent PRIVATE ${_USR_INC_HINTS})
+    find_library(METAL_LIBRARY
+        NAMES metal
+        DOC "Path to libmetal")
 
-    set(OPENAMP_LIBRARY "" CACHE FILEPATH "Path to libopen_amp.so")
-    set(METAL_LIBRARY  "" CACHE FILEPATH "Path to libmetal.so")
+    message(STATUS "OPENAMP_INCLUDE_DIR = ${OPENAMP_INCLUDE_DIR}")
+    message(STATUS "METAL_INCLUDE_DIR   = ${METAL_INCLUDE_DIR}")
+    message(STATUS "OPENAMP_LIBRARY     = ${OPENAMP_LIBRARY}")
+    message(STATUS "METAL_LIBRARY       = ${METAL_LIBRARY}")
 
-    if(DEFINED CMAKE_SYSROOT AND NOT CMAKE_SYSROOT STREQUAL "")
-        set(OPENAMP_LIBRARY "${CMAKE_SYSROOT}/usr/lib/aarch64-linux-gnu/libopen_amp.so.0")
-        set(METAL_LIBRARY  "${CMAKE_SYSROOT}/usr/lib/aarch64-linux-gnu/libmetal.so.0")
+    if(NOT OPENAMP_INCLUDE_DIR OR NOT METAL_INCLUDE_DIR)
+        message(FATAL_ERROR
+            "OpenAMP/Metal headers NOT FOUND. Install libopen-amp-dev and "
+            "libmetal-dev (into the sysroot when cross compiling), or set "
+            "OPENAMP_INCLUDE_DIR and METAL_INCLUDE_DIR manually.")
     endif()
-
-    if(NOT OPENAMP_LIBRARY)
-        find_library(OPENAMP_LIBRARY
-            NAMES open_amp libopen_amp open_amp.so.0 libopen_amp.so.0
-            PATHS ${_USR_LIB_HINTS} NO_DEFAULT_PATH)
-    endif()
-
-    if(NOT METAL_LIBRARY)
-        find_library(METAL_LIBRARY
-            NAMES metal libmetal metal.so.0 libmetal.so.0
-            PATHS ${_USR_LIB_HINTS} NO_DEFAULT_PATH)
-    endif()
-
-    message(STATUS "OPENAMP_LIBRARY = ${OPENAMP_LIBRARY}")
-    message(STATUS "METAL_LIBRARY   = ${METAL_LIBRARY}")
 
     if(NOT OPENAMP_LIBRARY OR NOT METAL_LIBRARY)
         message(FATAL_ERROR
-            "OpenAMP/Metal NOT FOUND in: ${_USR_LIB_HINTS}\n")
+            "OpenAMP/Metal libraries NOT FOUND. Install libopen-amp-dev and "
+            "libmetal-dev (into the sysroot when cross compiling), or set "
+            "OPENAMP_LIBRARY and METAL_LIBRARY manually.")
     endif()
+
     if(OPENAMP_LIBRARY MATCHES "^/usr/local" OR METAL_LIBRARY MATCHES "^/usr/local")
         message(FATAL_ERROR
             "Library detected in /usr/local is NOT valid. Please install it in /usr or remove the conflicting /usr/local version.")
     endif()
+
+    target_include_directories(CustomXRCEAgent PRIVATE
+        ${OPENAMP_INCLUDE_DIR}
+        ${METAL_INCLUDE_DIR}
+    )
 
     target_link_libraries(CustomXRCEAgent PRIVATE
         ${PROJECT_NAME}

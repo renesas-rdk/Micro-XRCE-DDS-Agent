@@ -32,7 +32,7 @@
 #include <openamp/rpmsg_virtio.h>
 #include "platform_info.h"
 
-#define MAX_READ_WAIT 60 * 1000
+#define MAX_READ_WAIT 6000 * 1000
 
 extern struct ipi_info ipi[UIO_MAX];
 extern struct shm_info shm;
@@ -95,10 +95,10 @@ static const unsigned int mhu_send_type_rsp[] =
     INT_MHU_MSG_CH33_NS,
 };
 
-/* Inline functions to add accessing address check to corresponding
- * libmetal functions to avoid accessing a reserved region.
- * They are mainly required because of larger (uio) mmap size due the
- * 4KB page size on Verified Linux. They are also utilized for uC3 because
+/* Inline functions to add accessing address check to corresponding 
+ * libmetal functions to avoid accessing a reserved region. 
+ * They are mainly required because of larger (uio) mmap size due the 
+ * 4KB page size on Verified Linux. They are also utilized for uC3 because 
  * accessing a reserved area of registers can cause system failure.
  */
 static inline void metal_io_read32_with_check(struct metal_io_region *io, unsigned long offset, unsigned int *ret)
@@ -135,14 +135,14 @@ static int init_memory_device_individual(struct shm_info *info){
         goto err;
     }
     LPRINTF("Successfully open uio device: %s.", info->name);
-
+    
     info->dev = dev;
     info->io = metal_device_io_region(dev, 0x0U);
     if (!info->io) {
         LPRINTF("info->io is 0");
         goto err;
     }
-
+    
     mem_pa = metal_io_phys(info->io, 0x0U);
     info->mem = metal_allocate_memory(sizeof(*info->mem));
     memset(info->mem, 0, sizeof(*info->mem));
@@ -330,7 +330,7 @@ static int rz_proc_irq_handler(int vect_id, void *data)
     struct ipi_info *pipi;
     int th_index;
     int result;
-    // LPRINTF("valid_thread %d info:%d", th_index, vect_id);
+
     if (valid_thread[UIO_RECEIVER1] &&(vect_id == (long)ipi[UIO_RECEIVER1].dev->irq_info)) {
         pipi = &ipi[UIO_RECEIVER1];
         th_index = 1;
@@ -357,7 +357,7 @@ static int rz_proc_irq_handler(int vect_id, void *data)
 
         /* Get a massage from the mailbox */
         metal_io_read32_with_check(shm.io, MBX_SHMEM_CH_OFFSET(chn_info[th_index].msg) + MBX_SHMEM_RXD_OFFSET, &val);
-    }
+    } 
 
     if (val >= RPVDEV_MAX_NUM) { /* val should have the notify_id of the sender */
         result = METAL_IRQ_NOT_HANDLED; /* Invalid message arrived */
@@ -370,7 +370,7 @@ static int rz_proc_irq_handler(int vect_id, void *data)
     pthread_mutex_lock(&mutex);
     pthread_cond_signal(&cond[th_index]);
     pthread_mutex_unlock(&mutex);
-    // LPRINTF("cond signal %d sync:%d", th_index, atomic_load_bool(&pipi->sync));
+    LPRINTF("cond signal %d sync:%d", th_index, atomic_load_bool(&pipi->sync));
 #else /* uC3 */
     if (ipi[UIO_MBX].ipi_sem_id[val] != E_ID) {
         isig_sem(ipi[UIO_MBX].ipi_sem_id[val]);
@@ -400,7 +400,7 @@ static int rz_enable_interrupt(struct remoteproc *rproc, struct ipi_info* pipi)
 
     /* Register interrupt handler and enable interrupt for RZ/G2 CA5X or CR7 */
     irq_vect = (uintptr_t)ipi_dev->irq_info;
-    ret = metal_irq_register((int)irq_vect, rz_proc_irq_handler, ipi_dev, rproc);
+    ret = metal_irq_register((int)irq_vect, rz_proc_irq_handler, rproc);
     if (ret) {
         LPRINTF("metal_irq_register() failed with %d", ret);
         return ret;
@@ -415,18 +415,13 @@ static void rz_disable_interrupt(struct remoteproc *rproc, struct ipi_info *pipi
 {
     (void)rproc;
     struct metal_device *dev;
-    int ret;
 
     if (!pipi) goto error_return;
     if (!pipi->dev) goto error_return;
 
     dev = pipi->dev;
     metal_irq_disable((uintptr_t)dev->irq_info);
-    ret = metal_irq_unregister((uintptr_t)dev->irq_info, NULL, dev, NULL);
-    if (ret) {
-        LPRINTF("metal_irq_unregister() failed with %d", ret);
-        goto error_return;
-    }
+    metal_irq_unregister((uintptr_t)dev->irq_info);
     pipi->registered = 0;
 
 error_return:
@@ -435,7 +430,7 @@ error_return:
 
 static struct remoteproc *
 rz_proc_init(struct remoteproc *rproc,
-            struct remoteproc_ops *ops, void *arg)
+            const struct remoteproc_ops *ops, void *arg)
 {
     struct remoteproc_priv *prproc = arg;
     struct metal_device *dev[UIO_MAX];
@@ -548,7 +543,7 @@ static int rz_proc_notify(struct remoteproc *rproc, uint32_t id)
     unsigned int val = 0U;
     int wait = 0;
     (void)id;
-
+    
     /* Check the send type of the maibox channel for the first time only */
     if (!isInit[prproc->mbx_chn_id]) {
         for (int i = 0; i < MHU_CH_NUM_MAX; i++)
@@ -584,6 +579,7 @@ static int rz_proc_notify(struct remoteproc *rproc, uint32_t id)
                 return -1;
             }
     } while (0U != val && !force_stop);
+
         /* Send notification */
         metal_io_write32_with_check(ipi[UIO_MBX].io, MBX_MSG_INT_SET_REG(chn_info[prproc->mbx_chn_id].msg), 0x1U);
 
@@ -592,7 +588,7 @@ static int rz_proc_notify(struct remoteproc *rproc, uint32_t id)
         metal_io_write32_with_check(shm.io, MBX_SHMEM_CH_OFFSET(chn_info[prproc->mbx_chn_id].msg) + MBX_SHMEM_TXD_OFFSET, (uint64_t)prproc->notify_id);
 
         /* Check interrupt status: Has the previous message been received? */
-        do {
+        do { 
             metal_io_read32_with_check(ipi[UIO_MBX].io, MBX_RSP_INT_STS_REG(chn_info[prproc->mbx_chn_id].rsp), &val);
             if ((wait++) > MAX_READ_WAIT) {
                 LPRINTF("communication abort.");
@@ -603,7 +599,7 @@ static int rz_proc_notify(struct remoteproc *rproc, uint32_t id)
         /* Send notification */
         metal_io_write32_with_check(ipi[UIO_MBX].io, MBX_RSP_INT_SET_REG(chn_info[prproc->mbx_chn_id].rsp), 0x1U);
     }
-
+  
     return 0;
 }
 
@@ -624,7 +620,7 @@ rz_proc_mmap(struct remoteproc *rproc,
         return NULL;
     }
     prproc = rproc->priv;
-
+    
     lpa = *pa;
     lda = *da;
 

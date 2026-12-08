@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2016 Xilinx, Inc. All rights reserved.
- * Copyright (c) 2020, eForce Co., Ltd.
+ * Copyright (c) 2020, eForce Co., Ltd. 
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
@@ -92,7 +92,7 @@ enum MBX_IRQ_ID
     INT_MHU_MSG_CH37_NS = 377,    //msg_ch37_ns
     INT_MHU_MSG_CH38_NS = 378,    //msg_ch38_ns
     INT_MHU_MSG_CH39_NS = 379,    //msg_ch39_ns
-
+    
 // Interrupt ID for the responding channel on CR8_0
     INT_MHU_MSG_CH24_NS = 368,    //msg_ch24_ns
     INT_MHU_MSG_CH25_NS = 369,    //msg_ch25_ns
@@ -110,13 +110,13 @@ enum MBX_IRQ_ID
     INT_MHU_RSP_CH20_NS = 391,    //rsp_ch20_ns
     INT_MHU_RSP_CH31_NS = 397,    //rsp_ch31_ns
     INT_MHU_RSP_CH39_NS = 403,    //rsp_ch39_ns
-
+    
 // Interrupt ID for the messaging channel on CR8_0
     INT_MHU_RSP_CH6_NS = 383,     //rsp_ch6_ns
     INT_MHU_RSP_CH18_NS = 389,    //rsp_ch18_ns
     INT_MHU_RSP_CH27_NS = 395,    //rsp_ch27_ns
     INT_MHU_RSP_CH37_NS = 401,    //rsp_ch37_ns
-
+    
 // Interrupt ID for the messaging channel on CR8_0
     INT_MHU_RSP_CH7_NS = 384,     //rsp_ch7_ns
     INT_MHU_RSP_CH19_NS = 390,    //rsp_ch19_ns
